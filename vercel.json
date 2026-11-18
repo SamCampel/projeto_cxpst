@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "app.py": {
+      "includeFiles": "ui/**",
+      "maxDuration": 60
+    }
+  }
+}

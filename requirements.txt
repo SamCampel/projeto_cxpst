@@ -1,0 +1,4 @@
+flask>=3.0
+openpyxl>=3.1
+psycopg[binary]>=3.2
+tzdata

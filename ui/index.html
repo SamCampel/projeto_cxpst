@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Caixas Postais</title>
+<style>
+:root{
+  --bg:#f4f5f9;--card:#fff;--ink:#1c2033;--mut:#6b7185;--line:#e3e6ef;--pri:#3730a3;--pri-2:#eef0ff;
+  --ok:#0f7b4f;--ok-bg:#e3f6ec;--err:#b42318;--err-bg:#fdeceb;--warn:#a15c07;--warn-bg:#fdf3dc;
+  --info:#1d4ed8;--info-bg:#e6eeff;--vio:#6d28d9;--vio-bg:#f0e9ff;--gray-bg:#eceef4;--shadow:0 1px 2px rgba(20,25,60,.06),0 4px 14px rgba(20,25,60,.05)
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12141d;--card:#1b1e2b;--ink:#e9ebf5;--mut:#9aa0b8;--line:#2b3042;--pri:#8b8cff;--pri-2:#262a45;
+  --ok:#5fd5a0;--ok-bg:#12332a;--err:#ff8f86;--err-bg:#3a1c1b;--warn:#f1c066;--warn-bg:#3a2e12;
+  --info:#8fb0ff;--info-bg:#1b2750;--vio:#c1a2ff;--vio-bg:#2b2145;--gray-bg:#262a3a;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri)}
+.app{display:flex;min-height:100vh}
+.side{width:230px;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:700;font-size:15px;padding:4px 10px 16px;display:flex;gap:9px;align-items:center}
+.brand i{width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--gray-bg)}
+.nav a.on{background:var(--pri-2);color:var(--pri)}
+.nav .n{margin-left:auto;font-size:11px;background:var(--err-bg);color:var(--err);border-radius:10px;padding:1px 7px}
+main{flex:1;min-width:0;padding:26px 30px 60px;max-width:1500px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.pad{padding:18px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.kpi{padding:16px 18px;cursor:pointer;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;box-shadow:var(--shadow);transition:transform .08s,border-color .15s}
+.kpi:hover{border-color:var(--pri);transform:translateY(-1px)}
+.kpi .l{color:var(--mut);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.kpi .v{font-size:30px;font-weight:700;margin:4px 0 2px;line-height:1.1}
+.kpi .s{font-size:12px;color:var(--mut);min-height:16px}
+.kpi.bad .v{color:var(--err)}.kpi.good .v{color:var(--ok)}.kpi.warn .v{color:var(--warn)}.kpi.vio .v{color:var(--vio)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+input[type=text],input[type=search],input[type=number],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.toolbar input[type=search]{flex:1;min-width:220px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--gray-bg)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{filter:brightness(1.1)}
+.btn.bad{background:var(--err);border-color:var(--err);color:#fff}
+.btn.sm{padding:4px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{cursor:pointer;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card);position:sticky;top:0}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--pri-2)}
+td.mono,.mono{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}.small{font-size:12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--gray-bg);color:var(--mut);margin:1px 3px 1px 0}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-err{background:var(--err-bg);color:var(--err)}.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-info{background:var(--info-bg);color:var(--info)}.b-vio{background:var(--vio-bg);color:var(--vio)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px;color:var(--mut)}
+.banner{padding:13px 16px;border-radius:10px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}.banner.info{background:var(--info-bg);color:var(--info)}.banner.err{background:var(--err-bg);color:var(--err)}
+.banner .btn{margin-left:auto}
+.bars .row{display:grid;grid-template-columns:230px 1fr 50px;gap:10px;align-items:center;padding:6px 0;cursor:pointer}
+.bars .row:hover .lab{color:var(--pri)}
+.bar{height:9px;border-radius:6px;background:var(--gray-bg);overflow:hidden}.bar i{display:block;height:100%;background:var(--err)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:20px;cursor:pointer;font-weight:600;font-size:12.5px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.modal-bg{position:fixed;inset:0;background:rgba(10,12,25,.55);display:grid;place-items:start center;padding:30px 14px;overflow:auto;z-index:50}
+.modal{background:var(--card);border-radius:14px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:1px solid var(--line)}
+.modal.wide{max-width:900px}
+.modal header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.modal header h2{margin:0;font-size:17px}
+.modal .body{padding:18px 20px}.modal footer{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut);line-height:1}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
+.form label.full{grid-column:1/-1}.form input,.form textarea,.form select{font-weight:400;font-size:14px;color:var(--ink)}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:700;margin:20px 0 8px}
+.boxcx{background:var(--pri-2);border-radius:10px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.boxcx .big{font-size:18px;font-weight:700}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:34px;text-align:center;background:var(--card);cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--pri);background:var(--pri-2)}
+details{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--card)}
+summary{padding:11px 14px;cursor:pointer;font-weight:600;display:flex;gap:8px;align-items:center}
+details .in{padding:0 14px 12px;max-height:340px;overflow:auto}
+.hist li{padding:7px 0;border-bottom:1px solid var(--line);list-style:none}.hist{padding:0;margin:0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1c2033;color:#fff;padding:11px 18px;border-radius:10px;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:90vw}
+.toast.err{background:var(--err)}
+.diff del{color:var(--err);background:var(--err-bg);text-decoration:line-through;padding:0 3px;border-radius:3px}
+.diff ins{color:var(--ok);background:var(--ok-bg);text-decoration:none;padding:0 3px;border-radius:3px}
+.manual{color:var(--vio);font-size:11px}
+.sp{height:14px}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:240px;max-height:58vh;overflow:auto;padding:16px}
+.msg{max-width:88%;padding:10px 14px;border-radius:12px;line-height:1.5}
+.msg.u{align-self:flex-end;background:var(--pri);color:#fff}
+.msg.a{align-self:flex-start;background:var(--gray-bg)}
+.msg p{margin:0 0 6px}.msg p:last-child{margin:0}.msg ul{margin:4px 0 4px 18px;padding:0}
+.msg table{font-size:12.5px;margin:6px 0;background:var(--card);border-radius:6px}.msg th{position:static}
+.msg code{background:var(--card);padding:0 4px;border-radius:4px}
+.tools{font-size:11px;color:var(--mut);margin-top:6px}
+.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.composer textarea{flex:1;resize:none}
+.two{grid-template-columns:2fr 1fr}
+@media (max-width:900px){
+  .app{flex-direction:column}.side{width:100%;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{display:none}.nav{display:flex;gap:2px}.nav a{white-space:nowrap;padding:8px 11px}
+  main{padding:18px 14px 50px}.two{grid-template-columns:1fr}.bars .row{grid-template-columns:1fr 60px}.bars .bar{grid-column:1/-1;order:3}
+  .form{grid-template-columns:1fr}.hide-m{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><i>✉</i><span>Caixas Postais</span></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="overlay"></div>
+
+<script>
+/* ============ utilidades ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Number(n ?? 0).toLocaleString('pt-BR');
+const fdt = s => { if (!s) return '—'; const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/); return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ' ' + m[4] : ''}` : s; };
+const qs = o => Object.entries(o).filter(([, v]) => v !== '' && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts); let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (r.status === 401) { location.href = '/login'; throw new Error('Sessão expirada'); }
+  if (!r.ok) { const e = new Error((j && j.erro) || 'Erro inesperado'); e.data = j; e.status = r.status; throw e; }
+  return j;
+}
+const post = (p, b) => api(p, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b || {})});
+const put = (p, b) => api(p, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b || {})});
+function toast(msg, err) {
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 6000 : 3200);
+}
+function debounce(fn, ms = 300) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+/* ---------- modal ---------- */
+function modal(titulo, corpo, rodape = '', wide = false) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><header><h2>${titulo}</h2><button class="x" aria-label="Fechar">×</button></header><div class="body">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}</div>`;
+  const fechar = () => bg.remove();
+  bg.addEventListener('mousedown', e => { if (e.target === bg) fechar(); });
+  $('.x', bg).onclick = fechar;
+  $('#overlay').appendChild(bg);
+  bg.fechar = fechar; return bg;
+}
+function confirmar(msg, {titulo = 'Confirmar', ok = 'Confirmar', perigo = false, html = false} = {}) {
+  return new Promise(res => {
+    const m = modal(esc(titulo), `<div>${html ? msg : esc(msg)}</div>`,
+      `<button class="btn" data-n>Cancelar</button><button class="btn ${perigo ? 'bad' : 'pri'}" data-s>${esc(ok)}</button>`);
+    $('[data-n]', m).onclick = () => { m.fechar(); res(false); };
+    $('[data-s]', m).onclick = () => { m.fechar(); res(true); };
+    m.querySelector('.x').onclick = () => { m.fechar(); res(false); };
+  });
+}
+
+/* ---------- componentes ---------- */
+const SIT = s => s === 'Ativa' ? `<span class="badge b-ok">Ativa</span>` : s ? `<span class="badge b-err">${esc(s)}</span>` : '<span class="badge">—</span>';
+const CX_ST = {disponivel: ['Disponível', 'b-ok'], ocupada: ['Ocupada', 'b-info'], repetida: ['Repetida', 'b-err'], so_inativa: ['Ocupada por empresa não ativa', 'b-warn'], bloqueada: ['Bloqueada (não usar)', 'b-err'], reservada: ['Reservada', 'b-warn']};
+const PROB = {caixa_repetida: ['Caixa repetida', 'b-err'], sem_caixa: ['Sem caixa', 'b-warn'], caixa_sem_sala: ['Caixa sem sala', 'b-warn'],
+  empresa_baixada_com_caixa: ['Não ativa c/ caixa', 'b-warn'], divergencia_manual: ['Manual ≠ planilha', 'b-vio'], complemento_ambiguo: ['Complemento ambíguo', 'b-warn'], dados_ausentes: ['Dados ausentes', 'b-err']};
+function flags(e) {
+  let h = '';
+  if (e.nova) h += '<span class="badge b-vio">Nova</span>';
+  if (e.status_caixa === 'outro_endereco') h += '<span class="badge">Outro endereço</span>';
+  (e.problemas || []).forEach(p => { h += `<span class="badge ${PROB[p][1]}">${PROB[p][0]}</span>`; });
+  return h || '<span class="mut small">—</span>';
+}
+function pager(total, pagina, por, cb) {
+  const pgs = Math.max(Math.ceil(total / por), 1);
+  const d = document.createElement('div'); d.className = 'pager';
+  d.innerHTML = `<span>${num(total)} registro(s)</span><span><button class="btn sm" ${pagina <= 1 ? 'disabled' : ''} data-p="-1">‹ Anterior</button> &nbsp;Página ${pagina} de ${pgs}&nbsp; <button class="btn sm" ${pagina >= pgs ? 'disabled' : ''} data-p="1">Próxima ›</button></span>`;
+  d.querySelectorAll('button').forEach(b => b.onclick = () => cb(pagina + Number(b.dataset.p)));
+  return d;
+}
+
+/* ============ roteamento ============ */
+const VIEWS = {
+  painel: ['Painel', '▦'], empresas: ['Empresas', '▤'], caixas: ['Caixas postais', '✉'], pendencias: ['Pendências', '⚠'],
+  importar: ['Importar planilha', '⇪'], ia: ['Assistente IA', '✦'], estoque: ['Estoque e imóveis', '⌂'], historico: ['Histórico', '↺'], exportar: ['Exportar e backup', '⇩'], config: ['Configurações', '⚙']
+};
+let badgePend = 0;
+function parseHash() {
+  const h = location.hash.replace(/^#/, '') || 'painel'; const [v, q = ''] = h.split('?');
+  const p = {}; q.split('&').filter(Boolean).forEach(kv => { const [k, val = ''] = kv.split('='); p[k] = decodeURIComponent(val); });
+  return [VIEWS[v] ? v : 'painel', p];
+}
+function go(view, params = {}) { const q = qs(params); location.hash = view + (q ? '?' + q : ''); }
+function setHashQuiet(view, params) { const q = qs(params); history.replaceState(null, '', '#' + view + (q ? '?' + q : '')); }
+async function route() {
+  const [v, p] = parseHash();
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, [t, i]]) => `<a href="#${k}" class="${k === v ? 'on' : ''}"><span>${i}</span>${t}${k === 'pendencias' && badgePend ? `<span class="n">${badgePend}</span>` : ''}</a>`).join('')
+    + `<a href="#" id="sair"><span>⎋</span>Sair</a>`;
+  $('#sair').onclick = async ev => { ev.preventDefault(); try { await post('/api/logout'); } catch (e) {} location.href = '/login'; };
+  document.title = VIEWS[v][0] + ' · Caixas Postais';
+  const main = $('#main'); main.innerHTML = '<p class="mut">Carregando…</p>';
+  try { await RENDER[v](main, p); } catch (e) { main.innerHTML = `<div class="banner err">Erro: ${esc(e.message)}</div>`; }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+/* ============ PAINEL ============ */
+async function viewPainel(main) {
+  const p = await api('/api/painel');
+  badgePend = p.problemas.reduce((s, x) => s + x.qtd, 0);
+  $('#nav a[href="#pendencias"]') && ($('#nav a[href="#pendencias"]').innerHTML = `<span>⚠</span>Pendências${badgePend ? `<span class="n">${badgePend}</span>` : ''}`);
+  const k = (l, v, s, cls, view, par) => `<button class="kpi ${cls || ''}" data-v="${view}" data-p='${JSON.stringify(par || {})}'><div class="l">${l}</div><div class="v">${num(v)}</div><div class="s">${s || ''}</div></button>`;
+  let h = `<h1>Painel de controle</h1><p class="sub">Visão consolidada do cadastro. Clique em um indicador para ver os registros.</p>`;
+  if (!p.ultima_importacao) h += `<div class="banner info"><b>Nenhuma planilha importada ainda.</b> Comece importando a planilha exportada do CNPJá.<button class="btn pri" onclick="go('importar')">Importar planilha</button></div>`;
+  else if (!p.estoque_definido) h += `<div class="banner warn"><span><b>Estoque de caixas não definido.</b> Hoje o sistema só conhece as caixas que já apareceram nas planilhas, por isso nenhuma consta como disponível. Defina a faixa de caixas de cada sala.</span><button class="btn pri" onclick="go('estoque')">Definir estoque</button></div>`;
+  h += `<div class="grid kpis">`
+    + k('Empresas cadastradas', p.total_empresas, `${num(p.empresas_ativas)} ativas · ${num(p.empresas_nao_ativas)} não ativas`, '', 'empresas')
+    + k('Caixas ocupadas', p.caixas_ocupadas, p.caixas_so_inativas ? `${num(p.caixas_so_inativas)} só com empresa não ativa` : 'de ' + num(p.caixas_total) + ' no estoque', '', 'caixas', {status: 'ocupadas'})
+    + k('Caixas disponíveis', p.caixas_disponiveis, 'sem empresa atribuída', 'good', 'caixas', {status: 'disponivel'})
+    + k('Caixas repetidas', p.caixas_repetidas, 'duas ou mais empresas ativas', p.caixas_repetidas ? 'bad' : '', 'caixas', {status: 'repetida'})
+    + k('Empresas sem caixa', p.sem_caixa, p.sem_caixa_nao_ativas ? `ativas · mais ${num(p.sem_caixa_nao_ativas)} não ativas` : 'ativas no imóvel administrado', p.sem_caixa ? 'warn' : '', 'empresas', {status: 'sem_caixa'})
+    + k('Novas na última importação', p.novas, p.ultima_importacao ? 'importação de ' + fdt(p.ultima_importacao.confirmado_em) : '—', 'vio', 'empresas', {status: 'nova'})
+    + k('Dados inconsistentes', p.inconsistentes, 'empresas para revisar', p.inconsistentes ? 'warn' : '', 'empresas', {status: 'inconsistente'})
+    + k('Fora do imóvel administrado', p.outro_endereco, 'endereço sem caixa postal', '', 'empresas', {status: 'outro_endereco'})
+    + `</div><div class="sp"></div><div class="grid two"><div class="card pad"><div class="sec" style="margin-top:0">Pendências por tipo</div><div class="bars">`;
+  const mx = Math.max(1, ...p.problemas.map(x => x.qtd));
+  h += p.problemas.map(x => `<div class="row" data-t="${x.tipo}"><span class="lab">${x.rotulo}</span><div class="bar"><i style="width:${x.qtd / mx * 100}%"></i></div><b style="text-align:right">${num(x.qtd)}</b></div>`).join('');
+  h += `</div></div><div class="card pad"><div class="sec" style="margin-top:0">Última importação</div>`;
+  const u = p.ultima_importacao;
+  h += u ? `<div><b>${esc(u.arquivo)}</b><div class="mut small">${fdt(u.confirmado_em)}</div></div><div class="sp"></div>
+     <div>${num(u.novas)} novas · ${num(u.atualizadas)} atualizadas · ${num(u.inalteradas)} inalteradas · ${num(u.inconsistencias)} inconsistências</div><div class="sp"></div>
+     <button class="btn pri" onclick="go('importar')">Importar nova planilha</button>` : '<p class="mut">—</p>';
+  h += `</div></div>`;
+  main.innerHTML = h;
+  main.querySelectorAll('.kpi').forEach(b => b.onclick = () => go(b.dataset.v, JSON.parse(b.dataset.p)));
+  main.querySelectorAll('.bars .row').forEach(r => r.onclick = () => go('pendencias', {tipo: r.dataset.t}));
+}
+
+/* ============ EMPRESAS ============ */
+async function viewEmpresas(main, p) {
+  const f = {q: p.q || '', situacao: p.situacao || '', status: p.status || '', problema: p.problema || '', pagina: Number(p.pagina || 1)};
+  main.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h1>Empresas</h1><p class="sub">Cadastro consolidado. Clique em uma linha para ver, editar ou atribuir caixa.</p></div><div><button class="btn pri" id="novaEmp">+ Nova empresa</button></div></div>
+  <div class="toolbar"><input type="search" id="q" placeholder="Buscar por nome, CNPJ ou nº da caixa…" value="${esc(f.q)}">
+  <select id="situacao"><option value="">Todas as situações</option>${['Ativa', 'Baixada', 'Suspensa', 'Inapta', 'Nula'].map(s => `<option ${f.situacao === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  <select id="status"><option value="">Todos os registros</option>
+   ${[['com_caixa', 'Com caixa'], ['sem_caixa', 'Sem caixa (ativas)'], ['sem_caixa_todas', 'Sem caixa (todas)'], ['conflito', 'Caixa repetida'], ['nova', 'Novas na última importação'], ['inconsistente', 'Dados inconsistentes'], ['outro_endereco', 'Fora do imóvel administrado']].map(([v, t]) => `<option value="${v}" ${f.status === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  <select id="problema"><option value="">Qualquer pendência</option>${Object.entries(PROB).map(([k, [t]]) => `<option value="${k}" ${f.problema === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  <button class="btn" id="limpar">Limpar</button></div>
+  <div class="card"><div class="tbl-wrap" id="tbl"></div><div id="pg"></div></div>`;
+  async function carregar() {
+    setHashQuiet('empresas', f);
+    const r = await api('/api/empresas?' + qs(f));
+    $('#tbl').innerHTML = `<table><thead><tr><th>CNPJ</th><th>Empresa</th><th>Situação</th><th>Caixa postal</th><th>Sinalizações</th><th class="hide-m">Complemento</th></tr></thead><tbody>${r.itens.map(e => `
+      <tr class="click" data-c="${e.cnpj}"><td class="mono">${esc(e.cnpj_fmt)}</td><td><b>${esc(e.razao_social)}</b>${e.nome_fantasia ? `<div class="mut small">${esc(e.nome_fantasia)}</div>` : ''}</td>
+      <td>${SIT(e.situacao)}</td><td class="mono">${e.caixa ? esc(e.caixa) : '<span class="mut">—</span>'}${e.origem_caixa === 'manual' ? ' <span class="manual" title="Atribuída manualmente">✎</span>' : ''}</td>
+      <td>${flags(e)}</td><td class="hide-m mut small">${esc(e.complemento || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="mut" style="text-align:center;padding:30px">Nenhum registro encontrado.</td></tr>'}</tbody></table>`;
+    $('#tbl').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => abrirEmpresa(tr.dataset.c, carregar));
+    $('#pg').innerHTML = ''; $('#pg').appendChild(pager(r.total, r.pagina, r.por, n => { f.pagina = n; carregar(); }));
+  }
+  const reset = () => { f.pagina = 1; carregar(); };
+  $('#q').oninput = debounce(() => { f.q = $('#q').value; reset(); });
+  ['situacao', 'status', 'problema'].forEach(id => $('#' + id).onchange = e => { f[id] = e.target.value; reset(); });
+  $('#limpar').onclick = () => go('empresas');
+  $('#novaEmp').onclick = () => novaEmpresa(carregar);
+  carregar();
+}
+
+const CAMPOS_FORM = [['razao_social', 'Razão social', 1], ['nome_fantasia', 'Nome fantasia'], ['situacao', 'Situação'], ['tipo', 'Tipo'], ['porte', 'Porte'], ['natureza_juridica', 'Natureza jurídica'],
+  ['data_abertura', 'Data de abertura (AAAA-MM-DD)'], ['capital_social', 'Capital social'], ['email', 'E-mail'], ['telefone', 'Telefone'],
+  ['logradouro', 'Logradouro'], ['numero', 'Número'], ['complemento', 'Complemento', 1], ['bairro', 'Bairro'], ['cidade', 'Cidade'], ['uf', 'UF'], ['cep', 'CEP'], ['atividade_principal', 'Atividade principal', 1]];
+
+async function abrirEmpresa(cnpj, aoFechar) {
+  const e = await api('/api/empresas/' + cnpj);
+  const campoHtml = ([k, l, full]) => `<label class="${full ? 'full' : ''}">${l}${e.campos_manuais.includes(k) ? ' <span class="manual">✎ editado manualmente</span>' : ''}<input type="text" data-k="${k}" value="${esc(e[k])}"></label>`;
+  const body = `
+   <div>${SIT(e.situacao)} ${flags(e)}</div>
+   ${(e.problemas || []).length ? `<div class="sp"></div>${e.problemas.map(p => `<div class="small mut">• ${esc(e.problemas_det[p])}</div>`).join('')}` : ''}
+   <div class="sec">Caixa postal</div>
+   <div class="boxcx">${e.caixa ? `<div><div class="big">${esc(e.caixa)}</div><div class="small mut">${esc(e.imovel)} · ${e.origem_caixa === 'manual' ? 'atribuída manualmente' : 'vinda da planilha'}</div></div><button class="btn sm" id="lib" style="margin-left:auto">Liberar caixa</button>`
+      : `<div><b>Sem caixa atribuída</b><div class="small mut">Complemento na planilha: ${esc(e.complemento || '—')}</div></div>`}</div>
+   <div class="sp"></div><div class="inline">
+     <label class="small mut" style="display:flex;flex-direction:column;gap:3px">Imóvel<select id="aImovel">${e.imoveis.map(i => `<option value="${i.id}">${esc(i.nome)}</option>`).join('')}</select></label>
+     <label class="small mut" style="display:flex;flex-direction:column;gap:3px">Sala<input type="text" id="aSala" style="width:90px" placeholder="ex.: 144"></label>
+     <label class="small mut" style="display:flex;flex-direction:column;gap:3px">Nº da caixa<input type="number" id="aNum" style="width:100px" min="1" placeholder="ex.: 5"></label>
+     <button class="btn pri" id="atr">${e.caixa ? 'Alterar caixa' : 'Atribuir caixa'}</button></div>
+   <div class="sec">Dados cadastrais</div><div class="form">${CAMPOS_FORM.map(campoHtml).join('')}
+     <label class="full">Observações internas (nunca alteradas pela importação)<textarea data-k="observacoes" rows="3">${esc(e.observacoes)}</textarea></label></div>
+   <div class="sec">Histórico</div><ul class="hist small">${e.historico.map(h => `<li><b>${fdt(h.data)}</b> · ${esc({atribuida: 'Caixa atribuída', alterada: 'Caixa alterada', liberada: 'Caixa liberada', edicao: 'Dados alterados', cadastro: 'Cadastro'}[h.acao] || h.acao)}${h.caixa_anterior ? ` · de <b>${esc(h.caixa_anterior)}</b>` : ''}${h.caixa_nova ? ` · para <b>${esc(h.caixa_nova)}</b>` : ''} <span class="mut">(${h.origem === 'manual' ? 'manual' : 'importação'}${h.observacao ? ' — ' + esc(h.observacao) : ''})</span></li>`).join('') || '<li class="mut">Sem registros.</li>'}</ul>`;
+  const m = modal(`${esc(e.razao_social)}<div class="mut small mono" style="font-weight:400">${esc(e.cnpj_fmt)} · ${esc(e.imovel || 'sem endereço')}</div>`, body,
+    `<button class="btn" data-f>Fechar</button><button class="btn pri" id="salvar">Salvar dados</button>`, true);
+  const fim = () => { m.fechar(); aoFechar && aoFechar(); };
+  $('[data-f]', m).onclick = fim;
+  const reabrir = () => { m.fechar(); abrirEmpresa(cnpj, aoFechar); };
+  $('#salvar', m).onclick = async () => {
+    const b = {}; m.querySelectorAll('[data-k]').forEach(i => b[i.dataset.k] = i.value);
+    try { const r = await put('/api/empresas/' + cnpj, b); toast(r.alterado ? 'Dados salvos.' : 'Nenhuma alteração.'); reabrir(); } catch (er) { toast(er.message, 1); }
+  };
+  if ($('#lib', m)) $('#lib', m).onclick = async () => {
+    if (await confirmar(`Liberar a caixa ${e.caixa} desta empresa? A caixa ficará disponível e a ação será registrada no histórico.`, {titulo: 'Liberar caixa', ok: 'Liberar', perigo: true})) {
+      try { await post(`/api/empresas/${cnpj}/liberar`); toast('Caixa liberada.'); reabrir(); } catch (er) { toast(er.message, 1); }
+    }
+  };
+  $('#atr', m).onclick = async () => {
+    const b = {imovel_id: Number($('#aImovel', m).value), sala: $('#aSala', m).value, numero: $('#aNum', m).value};
+    if (!b.numero) return toast('Informe o número da caixa.', 1);
+    try { await post(`/api/empresas/${cnpj}/caixa`, b); toast('Caixa atribuída.'); reabrir(); }
+    catch (er) {
+      if (er.status === 409 && er.data.ocupantes) {
+        const lista = er.data.ocupantes.map(o => `<li>${esc(o.razao_social)} <span class="mut">(${esc(o.situacao)})</span></li>`).join('');
+        if (await confirmar(`<p>A caixa <b>${esc(er.data.caixa)}</b> já está atribuída a:</p><ul>${lista}</ul><p>Atribuir mesmo assim criará uma <b>caixa repetida</b> (conflito).</p>`, {titulo: 'Caixa já ocupada', ok: 'Atribuir mesmo assim', perigo: true, html: true})) {
+          try { await post(`/api/empresas/${cnpj}/caixa`, {...b, forcar: true}); toast('Caixa atribuída (em conflito).'); reabrir(); } catch (e2) { toast(e2.message, 1); }
+        }
+      } else toast(er.message, 1);
+    }
+  };
+}
+function novaEmpresa(cb) {
+  const m = modal('Nova empresa', `<div class="form"><label>CNPJ<input type="text" data-k="cnpj" placeholder="00.000.000/0000-00"></label><label>Situação<input type="text" data-k="situacao" value="Ativa"></label>
+   <label class="full">Razão social<input type="text" data-k="razao_social"></label><label>Logradouro<input type="text" data-k="logradouro"></label><label>Número<input type="text" data-k="numero"></label>
+   <label class="full">Complemento<input type="text" data-k="complemento"></label><label>E-mail<input type="text" data-k="email"></label><label>Telefone<input type="text" data-k="telefone"></label></div>
+   <p class="small mut">Depois de cadastrar, abra a empresa para atribuir a caixa postal.</p>`, `<button class="btn" data-f>Cancelar</button><button class="btn pri" data-s>Cadastrar</button>`);
+  $('[data-f]', m).onclick = m.fechar;
+  $('[data-s]', m).onclick = async () => {
+    const b = {}; m.querySelectorAll('[data-k]').forEach(i => b[i.dataset.k] = i.value);
+    try { const r = await post('/api/empresas', b); m.fechar(); toast('Empresa cadastrada.'); cb && cb(); abrirEmpresa(r.cnpj, cb); } catch (er) { toast(er.message, 1); }
+  };
+}
+
+/* ============ CAIXAS ============ */
+async function viewCaixas(main, p) {
+  const f = {q: p.q || '', status: p.status || '', imovel: p.imovel || '', sala: p.sala || '', pagina: Number(p.pagina || 1)};
+  const imoveis = (await api('/api/imoveis')).filter(i => i.administrado);
+  main.innerHTML = `<h1>Caixas postais</h1><p class="sub">Situação de cada caixa, calculada do cadastro consolidado (não apenas da última planilha).</p>
+  <div class="chips" id="chips"></div>
+  <div class="toolbar"><input type="search" id="q" placeholder="Buscar por nº da caixa, sala ou empresa…" value="${esc(f.q)}">
+   <select id="imovel"><option value="">Todos os imóveis</option>${imoveis.map(i => `<option value="${i.id}" ${String(i.id) === f.imovel ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</select>
+   <select id="sala"><option value="">Todas as salas</option></select><button class="btn" id="limpar">Limpar</button></div>
+  <div class="card"><div class="tbl-wrap" id="tbl"></div><div id="pg"></div></div>`;
+  const ST = [['', 'Todas'], ['ocupadas', 'Ocupadas'], ['disponivel', 'Disponíveis'], ['repetida', 'Repetidas'], ['so_inativa', 'Só empresa não ativa'], ['reservada', 'Reservadas'], ['bloqueada', 'Bloqueadas']];
+  async function carregar() {
+    setHashQuiet('caixas', f);
+    const r = await api('/api/caixas?' + qs(f));
+    $('#sala').innerHTML = '<option value="">Todas as salas</option>' + r.salas.map(s => `<option value="${s}" ${s === f.sala ? 'selected' : ''}>${s ? 'Sala ' + s : 'Sem sala'}</option>`).join('');
+    const rs = r.resumo, oc = (rs.ocupada || 0) + (rs.repetida || 0) + (rs.so_inativa || 0);
+    const cont = {'': oc + (rs.disponivel || 0) + (rs.reservada || 0) + (rs.bloqueada || 0), ocupadas: oc, disponivel: rs.disponivel || 0, repetida: rs.repetida || 0, so_inativa: rs.so_inativa || 0, reservada: rs.reservada || 0, bloqueada: rs.bloqueada || 0};
+    $('#chips').innerHTML = ST.map(([v, t]) => `<button class="chip ${f.status === v ? 'on' : ''}" data-s="${v}">${t} (${num(cont[v])})</button>`).join('');
+    $('#chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { f.status = c.dataset.s; f.pagina = 1; carregar(); });
+    $('#tbl').innerHTML = `<table><thead><tr><th>Imóvel</th><th>Sala</th><th>Caixa</th><th>Situação</th><th>Empresas</th><th></th></tr></thead><tbody>${r.itens.map(c => {
+      const [t, cl] = CX_ST[c.status];
+      return `<tr><td class="small hide-m">${esc(c.imovel)}</td><td class="mono">${c.sala ? esc(c.sala) : '<span class="mut">—</span>'}</td><td class="mono"><b>${String(c.numero).padStart(2, '0')}</b></td>
+      <td><span class="badge ${cl}">${t}</span></td><td>${c.ocupantes.map(o => `<div><a href="#" class="oc" data-c="${o.cnpj}">${esc(o.razao_social)}</a> ${o.situacao !== 'Ativa' ? `<span class="badge b-err">${esc(o.situacao)}</span>` : ''}</div>`).join('') || '<span class="mut">—</span>'}</td>
+      <td style="white-space:nowrap">${c.status === 'disponivel' ? `<button class="btn sm pri" data-a="${c.id}">Atribuir</button> <button class="btn sm" data-u="${c.id}|reservada">Reservar</button> <button class="btn sm" data-u="${c.id}|bloqueada">Bloquear</button> <button class="btn sm" data-r="${c.id}">Remover</button>` : (c.status === 'bloqueada' || c.status === 'reservada') ? `<button class="btn sm pri" data-u="${c.id}|normal">Liberar uso</button>` : `<button class="btn sm" data-l="${c.id}">Liberar</button>`}</td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="mut" style="text-align:center;padding:30px">Nenhuma caixa encontrada.</td></tr>'}</tbody></table>`;
+    const mapa = Object.fromEntries(r.itens.map(c => [c.id, c]));
+    $('#tbl').querySelectorAll('.oc').forEach(a => a.onclick = ev => { ev.preventDefault(); abrirEmpresa(a.dataset.c, carregar); });
+    $('#tbl').querySelectorAll('[data-a]').forEach(b => b.onclick = () => atribuirParaCaixa(mapa[b.dataset.a], carregar));
+    $('#tbl').querySelectorAll('[data-l]').forEach(b => b.onclick = async () => {
+      const c = mapa[b.dataset.l];
+      if (await confirmar(`Liberar ${c.rotulo}? As empresas atribuídas (${c.ocupantes.map(o => o.razao_social).join(', ')}) ficarão sem caixa e o registro irá para o histórico.`, {titulo: 'Liberar caixa', ok: 'Liberar', perigo: true})) {
+        try { await post(`/api/caixas/${c.id}/liberar`); toast('Caixa liberada.'); carregar(); } catch (er) { toast(er.message, 1); }
+      }
+    });
+    $('#tbl').querySelectorAll('[data-u]').forEach(b => b.onclick = async () => {
+      const [id, uso] = b.dataset.u.split('|'), c = mapa[id];
+      const txt = {reservada: 'Reservar', bloqueada: 'Bloquear (não utilizar)', normal: 'Voltar a usar'}[uso];
+      if (await confirmar(`${txt} ${c.rotulo}? O registro irá para o histórico.`, {titulo: txt, ok: 'Confirmar'}))
+        try { await post(`/api/caixas/${id}/uso`, {uso}); toast('Caixa atualizada.'); carregar(); } catch (er) { toast(er.message, 1); }
+    });
+    $('#tbl').querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+      const c = mapa[b.dataset.r];
+      if (await confirmar(`Remover ${c.rotulo} do estoque? (Só é possível se nunca foi usada.)`, {titulo: 'Remover do estoque', ok: 'Remover', perigo: true}))
+        try { await api('/api/caixas/' + c.id, {method: 'DELETE'}); toast('Removida.'); carregar(); } catch (er) { toast(er.message, 1); }
+    });
+    $('#pg').innerHTML = ''; $('#pg').appendChild(pager(r.total, r.pagina, r.por, n => { f.pagina = n; carregar(); }));
+  }
+  $('#q').oninput = debounce(() => { f.q = $('#q').value; f.pagina = 1; carregar(); });
+  $('#imovel').onchange = e => { f.imovel = e.target.value; f.pagina = 1; carregar(); };
+  $('#sala').onchange = e => { f.sala = e.target.value; f.pagina = 1; carregar(); };
+  $('#limpar').onclick = () => go('caixas');
+  carregar();
+}
+function atribuirParaCaixa(c, cb) {
+  const m = modal(`Atribuir ${esc(c.rotulo)}`, `<p class="mut small">${esc(c.imovel)}. Busque a empresa pelo nome ou CNPJ.</p><input type="search" id="bq" style="width:100%" placeholder="Nome ou CNPJ…"><div id="res" style="margin-top:10px"></div>`, '', false);
+  const buscar = debounce(async () => {
+    const q = $('#bq', m).value.trim(); if (q.length < 2) { $('#res', m).innerHTML = ''; return; }
+    const r = await api('/api/empresas?' + qs({q, por: 8}));
+    $('#res', m).innerHTML = r.itens.map(e => `<div class="card pad" style="margin-bottom:6px;display:flex;gap:10px;align-items:center;justify-content:space-between"><div><b>${esc(e.razao_social)}</b><div class="small mut mono">${esc(e.cnpj_fmt)} · ${esc(e.caixa || 'sem caixa')}</div></div><button class="btn sm pri" data-c="${e.cnpj}">Escolher</button></div>`).join('') || '<p class="mut">Nada encontrado.</p>';
+    $('#res', m).querySelectorAll('button').forEach(b => b.onclick = async () => {
+      try { await post(`/api/empresas/${b.dataset.c}/caixa`, {imovel_id: c.imovel_id, sala: c.sala, numero: c.numero}); m.fechar(); toast('Caixa atribuída.'); cb(); }
+      catch (er) { toast(er.message, 1); }
+    });
+  });
+  $('#bq', m).oninput = buscar; $('#bq', m).focus();
+}
+
+/* ============ PENDÊNCIAS ============ */
+async function viewPendencias(main, p) {
+  const tipo = p.tipo || '';
+  const r = await api('/api/pendencias?' + qs({tipo}));
+  main.innerHTML = `<h1>Pendências e conflitos</h1><p class="sub">Tudo o que precisa de revisão para manter o controle confiável.</p>
+  <div class="toolbar"><select id="t"><option value="">Todos os tipos</option>${Object.entries(PROB).map(([k, [t]]) => `<option value="${k}" ${k === tipo ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  <a class="btn" href="/api/exportar/pendencias.xlsx">Exportar Excel</a> <button class="btn" onclick="go('ia',{aba:'sugestoes'})">✦ Analisar complementos com IA</button></div>
+  <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Tipo</th><th>Empresa</th><th>Caixa</th><th>Detalhe</th></tr></thead><tbody>${r.itens.map(i => `
+   <tr class="click" data-c="${i.cnpj}"><td><span class="badge ${PROB[i.tipo][1]}">${i.rotulo}</span></td><td><b>${esc(i.razao_social)}</b><div class="mut small mono">${esc(i.cnpj_fmt)}</div></td><td class="mono">${esc(i.caixa || '—')}</td><td class="small">${esc(i.detalhe)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut" style="text-align:center;padding:30px">Nenhuma pendência. 🎉</td></tr>'}</tbody></table></div>
+  <div class="pager"><span>${num(r.total)} pendência(s)</span></div></div>`;
+  $('#t').onchange = e => go('pendencias', {tipo: e.target.value});
+  main.querySelectorAll('tr.click').forEach(tr => tr.onclick = () => abrirEmpresa(tr.dataset.c, () => route()));
+}
+
+/* ============ IMPORTAR ============ */
+async function viewImportar(main) {
+  main.innerHTML = `<h1>Importar planilha</h1><p class="sub">Envie a planilha semanal do CNPJá (.xlsx ou .csv). Nada é gravado antes da sua confirmação.</p>
+  <div id="area"><label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xlsm,.csv,.txt" hidden><div style="font-size:34px">⇪</div><b>Clique para escolher o arquivo</b> ou arraste e solte aqui<div class="mut small">Aba "Estabelecimentos" do CNPJá (ou CSV com coluna CNPJ)</div></label></div>
+  <div class="sp"></div><div class="sec">Histórico de importações</div><div class="card"><div class="tbl-wrap" id="hist"></div></div>`;
+  const enviar = async file => {
+    if (!file) return;
+    $('#area').innerHTML = '<div class="card pad">Lendo e analisando <b>' + esc(file.name) + '</b>…</div>';
+    const fd = new FormData(); fd.append('arquivo', file);
+    try { const r = await api('/api/importar', {method: 'POST', body: fd}); renderPrevia(r, false); }
+    catch (er) { toast(er.message, 1); viewImportar(main); }
+  };
+  $('#file').onchange = e => enviar(e.target.files[0]);
+  const d = $('#drop');
+  ['dragover', 'dragenter'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.remove('over'); }));
+  d.addEventListener('drop', e => enviar(e.dataTransfer.files[0]));
+  const h = await api('/api/importacoes');
+  $('#hist').innerHTML = `<table><thead><tr><th>Data</th><th>Arquivo</th><th>Linhas</th><th>Novas</th><th>Atualizadas</th><th>Inalteradas</th><th>Inconsist.</th><th>Situação</th></tr></thead><tbody>${h.map(i => `
+   <tr class="click" data-i="${i.id}"><td class="mono">${fdt(i.confirmado_em || i.criado_em)}</td><td>${esc(i.arquivo)}</td><td>${num(i.total_linhas)}</td><td>${num(i.novas)}</td><td>${num(i.atualizadas)}</td><td>${num(i.inalteradas)}</td><td>${num(i.inconsistencias)}</td>
+   <td><span class="badge ${i.status === 'confirmada' ? 'b-ok' : 'b-warn'}">${i.status}</span>${i.sobrescreveu_manuais ? ' <span class="badge b-vio">sobrescreveu manuais</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="mut" style="text-align:center;padding:24px">Nenhuma importação ainda.</td></tr>'}</tbody></table>`;
+  $('#hist').querySelectorAll('tr.click').forEach(tr => tr.onclick = async () => {
+    const r = await api('/api/importacoes/' + tr.dataset.i);
+    if (!r.resumo) return toast('Esta importação ainda não foi confirmada.');
+    const c = r.resumo.contagens;
+    modal('Importação #' + r.id, `<p><b>${esc(r.arquivo)}</b><br><span class="mut">${fdt(r.confirmado_em)}</span></p><div class="form">${[['Linhas processadas', r.total_linhas], ['Empresas novas', c.novas], ['Atualizadas', c.atualizadas], ['Inalteradas', c.inalteradas], ['Caixas atribuídas', c.caixas_atribuidas], ['Caixas alteradas', c.caixas_alteradas], ['Conflitos com edição manual', c.conflitos_manuais], ['Inconsistências', c.inconsistencias]].map(([l, v]) => `<div class="card pad"><div class="mut small">${l}</div><b style="font-size:20px">${num(v)}</b></div>`).join('')}</div>
+      ${r.resumo.inconsistencias.length ? `<div class="sec">Inconsistências</div>${r.resumo.inconsistencias.map(i => `<div class="small">• Linha ${i.linha}: ${esc(i.razao_social || i.cnpj || '')} — ${esc(i.detalhe)}</div>`).join('')}` : ''}`, '', true);
+  });
+}
+function renderPrevia(r, sobrescrever) {
+  const c = r.contagens;
+  const diff = m => `<span class="diff"><b>${esc(m.campo)}:</b> <del>${esc(m.de ?? '—')}</del> → <ins>${esc(m.para)}</ins></span>`;
+  const det = (titulo, n, corpo, aberto) => n ? `<details ${aberto ? 'open' : ''}><summary>${titulo} <span class="badge">${num(n)}</span></summary><div class="in">${corpo}</div></details>` : '';
+  const tb = (cab, linhas) => `<table><thead><tr>${cab.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
+  $('#area').innerHTML = `
+  <div class="card pad"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b>Prévia: ${esc(r.arquivo)}</b><div class="mut small">${num(r.total_linhas)} linhas lidas · nada foi gravado ainda</div></div></div>
+  <div class="sp"></div><div class="grid kpis" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+   ${[['Novas', c.novas, 'vio'], ['Atualizadas', c.atualizadas, ''], ['Inalteradas', c.inalteradas, 'good'], ['Inconsistências', c.inconsistencias, c.inconsistencias ? 'warn' : ''], ['Caixas atribuídas', c.caixas_atribuidas, ''], ['Caixas alteradas', c.caixas_alteradas, c.caixas_alteradas ? 'warn' : '']].map(([l, v, cl]) => `<div class="kpi ${cl}" style="cursor:default"><div class="l">${l}</div><div class="v" style="font-size:24px">${num(v)}</div></div>`).join('')}</div></div>
+  <div class="sp"></div>
+  ${c.conflitos_manuais || sobrescrever ? `<div class="banner warn"><span><b>${num(c.conflitos_manuais)} campo(s) foram editados manualmente</b> e a planilha traz valores diferentes. Por segurança, <b>${sobrescrever ? 'serão SOBRESCRITOS' : 'seus valores manuais serão mantidos'}</b>.</span><label style="margin-left:auto;display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="sob" ${sobrescrever ? 'checked' : ''}> Sobrescrever com a planilha</label></div>` : ''}
+  ${c.preservados ? `<div class="banner info">${num(c.preservados)} campo(s) vazios na planilha — os valores já cadastrados serão <b>preservados</b>, nunca apagados.</div>` : ''}
+  ${det('⚠ Pontos de atenção', r.atencao.length, r.atencao.map(a => `<div class="small">• <b>${esc(a.razao_social)}</b> — ${esc(a.detalhe)}</div>`).join(''), true)}
+  ${det('Inconsistências encontradas', r.inconsistencias.length, tb(['Linha', 'Empresa', 'Problema'], r.inconsistencias.map(i => `<tr><td>${i.linha}</td><td>${esc(i.razao_social || i.cnpj || '')}</td><td class="small">${esc(i.detalhe)}</td></tr>`)), true)}
+  ${det('Conflitos com edições manuais', r.conflitos_manuais.length, tb(['Empresa', 'Campo', 'Manual', 'Planilha', 'Resultado'], r.conflitos_manuais.map(i => `<tr><td>${esc(i.razao_social)}</td><td>${esc(i.campo)}</td><td>${esc(i.valor_manual)}</td><td>${esc(i.valor_planilha)}</td><td><span class="badge ${i.resolucao === 'mantido' ? 'b-ok' : 'b-err'}">${i.resolucao}</span></td></tr>`)), true)}
+  ${det('Movimentação de caixas', r.caixas.length, tb(['Empresa', 'Tipo', 'De', 'Para'], r.caixas.map(i => `<tr><td>${esc(i.razao_social)}</td><td>${esc({atribuida: 'Atribuída', alterada: 'Alterada', divergencia_manual: 'Divergência (mantida a manual)'}[i.tipo])}</td><td>${esc(i.de || '—')}</td><td>${esc(i.para)}</td></tr>`)), false)}
+  ${det('Empresas atualizadas', r.atualizadas.length, tb(['Empresa', 'Alterações'], r.atualizadas.map(i => `<tr><td><b>${esc(i.razao_social)}</b></td><td>${i.mudancas.map(diff).join('<br>')}</td></tr>`)), false)}
+  ${det('Empresas novas', r.novas.length, tb(['Empresa', 'Situação', 'Caixa identificada', 'Complemento'], r.novas.map(i => `<tr><td><b>${esc(i.razao_social)}</b></td><td>${esc(i.situacao || '')}</td><td class="mono">${esc(i.caixa || '—')}</td><td class="small mut">${esc(i.complemento || '')}</td></tr>`)), false)}
+  <div class="sp"></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="ok">Confirmar e aplicar importação</button><button class="btn" id="cancel">Cancelar</button></div>
+  <p class="small mut">Antes de aplicar, o sistema cria automaticamente um backup do banco.</p>`;
+  const sob = $('#sob');
+  if (sob) sob.onchange = async () => {
+    if (sob.checked && !await confirmar('Sobrescrever fará os valores digitados manualmente serem substituídos pelos da planilha. Você poderá conferir o resultado na prévia antes de confirmar. Continuar?', {titulo: 'Sobrescrever edições manuais?', ok: 'Sim, mostrar prévia', perigo: true})) { sob.checked = false; return; }
+    renderPrevia({...(await api(`/api/importacoes/${r.id}/previa?sobrescrever=${sob.checked ? 1 : 0}`))}, sob.checked);
+  };
+  $('#cancel').onclick = async () => { await post(`/api/importacoes/${r.id}/cancelar`); toast('Importação cancelada.'); route(); };
+  $('#ok').onclick = async () => {
+    const perda = sobrescrever ? '<p><b>Atenção:</b> valores editados manualmente serão sobrescritos.</p>' : '';
+    if (!await confirmar(`${perda}<p>Aplicar: <b>${num(c.novas)}</b> novas, <b>${num(c.atualizadas)}</b> atualizadas, <b>${num(c.inalteradas)}</b> inalteradas.</p><p class="mut small">Um backup será criado antes.</p>`, {titulo: 'Aplicar importação', ok: 'Aplicar agora', html: true, perigo: sobrescrever})) return;
+    $('#ok').disabled = true;
+    try { const x = await post(`/api/importacoes/${r.id}/confirmar`, {sobrescrever}); toast('Importação aplicada. Backup: ' + x.backup); go('painel'); }
+    catch (er) { toast(er.message, 1); $('#ok').disabled = false; }
+  };
+}
+
+/* ============ ESTOQUE / IMÓVEIS ============ */
+async function viewEstoque(main) {
+  const imv = await api('/api/imoveis');
+  main.innerHTML = `<h1>Estoque e imóveis</h1><p class="sub">Defina quais imóveis o sistema administra e quantas caixas existem em cada sala. A disponibilidade é calculada a partir deste estoque.</p>
+  <div class="banner info"><span><b>Atalho:</b> criar automaticamente as caixas de 1 até o maior número já visto em cada sala (ex.: sala 144 vai até a caixa 98).</span><button class="btn pri" id="sug">Ver sugestão</button></div>
+  ${imv.map(i => `<div class="card pad" style="margin-bottom:14px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div><b style="font-size:16px">${esc(i.nome)}</b><div class="mut small">${num(i.empresas)} empresa(s) · ${num(i.caixas)} caixa(s) no estoque</div></div>
+   <label style="display:flex;gap:7px;align-items:center;font-weight:600"><input type="checkbox" data-adm="${i.id}" ${i.administrado ? 'checked' : ''}> Imóvel administrado (tem caixas postais)</label></div>
+   ${i.administrado ? `<div class="tbl-wrap"><table><thead><tr><th>Sala</th><th>Caixas</th><th>Ocupadas</th><th>Disponíveis</th><th>Maior nº</th></tr></thead><tbody>${i.salas.map(s => `<tr><td>${s.sala ? 'Sala ' + esc(s.sala) : '<span class="mut">Sem sala</span>'}</td><td>${s.total}</td><td>${s.ocupadas}</td><td>${s.disponiveis}</td><td>${s.maior}</td></tr>`).join('')}</tbody></table></div>
+   <div class="sec">Adicionar faixa de caixas</div><div class="inline"><label class="small mut" style="display:flex;flex-direction:column;gap:3px">Sala<input type="text" id="s${i.id}" style="width:100px" placeholder="ex.: 144"></label>
+   <label class="small mut" style="display:flex;flex-direction:column;gap:3px">De<input type="number" id="d${i.id}" value="1" min="1" style="width:90px"></label><label class="small mut" style="display:flex;flex-direction:column;gap:3px">Até<input type="number" id="a${i.id}" min="1" style="width:90px"></label>
+   <button class="btn pri" data-add="${i.id}">Adicionar</button></div>` : ''}</div>`).join('') || '<p class="mut">Importe uma planilha para cadastrar os imóveis.</p>'}`;
+  main.querySelectorAll('[data-adm]').forEach(c => c.onchange = async () => { await put('/api/imoveis/' + c.dataset.adm, {administrado: c.checked}); toast('Salvo.'); route(); });
+  main.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.add;
+    try { const r = await post('/api/estoque', {imovel_id: Number(id), sala: $('#s' + id).value, de: $('#d' + id).value, ate: $('#a' + id).value}); toast(`${r.criadas} caixa(s) criada(s).`); route(); } catch (er) { toast(er.message, 1); }
+  });
+  $('#sug').onclick = async () => {
+    const s = await api('/api/estoque/sugestao'); const n = s.reduce((a, x) => a + x.faltantes, 0);
+    const m = modal('Sugestão de estoque', `<p>Para cada sala, serão criadas as caixas que faltam entre 1 e o maior número já visto. Revise: <b>se o seu estoque real for maior ou menor, ajuste depois</b>.</p>
+      <table><thead><tr><th>Sala</th><th>Maior nº visto</th><th>Existentes</th><th>A criar</th></tr></thead><tbody>${s.map(x => `<tr><td>${esc(x.sala)}</td><td>${x.maior}</td><td>${x.existentes}</td><td><b>${x.faltantes}</b></td></tr>`).join('')}</tbody></table>`,
+      `<button class="btn" data-f>Cancelar</button><button class="btn pri" data-s ${n ? '' : 'disabled'}>Criar ${num(n)} caixa(s)</button>`, true);
+    $('[data-f]', m).onclick = m.fechar;
+    $('[data-s]', m).onclick = async () => { await post('/api/estoque/sugestao'); m.fechar(); toast('Estoque criado.'); route(); };
+  };
+}
+
+/* ============ HISTÓRICO ============ */
+async function viewHistorico(main, p) {
+  const f = {q: p.q || '', acao: p.acao || '', pagina: Number(p.pagina || 1)};
+  main.innerHTML = `<h1>Histórico de atribuições</h1><p class="sub">Todas as atribuições, trocas e liberações de caixas, por importação ou manuais.</p>
+  <div class="toolbar"><input type="search" id="q" placeholder="Buscar por empresa, CNPJ ou caixa…" value="${esc(f.q)}">
+  <select id="acao"><option value="">Todas as ações</option>${[['atribuida', 'Atribuída'], ['alterada', 'Alterada'], ['liberada', 'Liberada'], ['edicao', 'Dados alterados'], ['cadastro', 'Cadastro']].map(([v, t]) => `<option value="${v}" ${v === f.acao ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+  <div class="card"><div class="tbl-wrap" id="tbl"></div><div id="pg"></div></div>`;
+  async function carregar() {
+    setHashQuiet('historico', f);
+    const r = await api('/api/historico?' + qs(f));
+    const A = {atribuida: ['Atribuída', 'b-ok'], alterada: ['Alterada', 'b-info'], liberada: ['Liberada', 'b-warn'], edicao: ['Dados', ''], cadastro: ['Cadastro', 'b-vio']};
+    $('#tbl').innerHTML = `<table><thead><tr><th>Data</th><th>Empresa</th><th>Ação</th><th>De</th><th>Para</th><th>Origem</th></tr></thead><tbody>${r.itens.map(h => `<tr><td class="mono">${fdt(h.data)}</td><td><b>${esc(h.razao_social)}</b><div class="mut small mono">${esc(h.cnpj_fmt)}</div></td><td><span class="badge ${(A[h.acao] || [])[1]}">${(A[h.acao] || [h.acao])[0]}</span></td><td class="mono">${esc(h.caixa_anterior || '—')}</td><td class="mono">${esc(h.caixa_nova || '—')}</td><td class="small">${h.origem === 'manual' ? 'Manual' : 'Importação #' + (h.importacao_id || '')}${h.observacao ? `<div class="mut">${esc(h.observacao)}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mut" style="text-align:center;padding:30px">Sem registros.</td></tr>'}</tbody></table>`;
+    $('#pg').innerHTML = ''; $('#pg').appendChild(pager(r.total, r.pagina, r.por, n => { f.pagina = n; carregar(); }));
+  }
+  $('#q').oninput = debounce(() => { f.q = $('#q').value; f.pagina = 1; carregar(); });
+  $('#acao').onchange = e => { f.acao = e.target.value; f.pagina = 1; carregar(); };
+  carregar();
+}
+
+/* ============ EXPORTAR / BACKUP ============ */
+async function viewExportar(main) {
+  const b = await api('/api/backups');
+  const ex = [['empresas', 'Empresas (consolidado)', 'Cadastro completo com caixa, situação e pendências.'], ['caixas', 'Caixas postais', 'Todas as caixas com situação e empresas ocupantes.'], ['pendencias', 'Pendências', 'Conflitos e inconsistências para revisão.'], ['historico', 'Histórico', 'Atribuições, trocas e liberações.']];
+  main.innerHTML = `<h1>Exportar e backup</h1><p class="sub">Leve os dados consolidados para o Excel e mantenha cópias de segurança do banco.</p>
+  <div class="grid kpis" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${ex.map(([k, t, d]) => `<div class="card pad"><b>${t}</b><p class="mut small">${d}</p><a class="btn pri sm" href="/api/exportar/${k}.xlsx">Excel (.xlsx)</a> <a class="btn sm" href="/api/exportar/${k}.csv">CSV</a></div>`).join('')}</div>
+  <div class="sec">Backup do banco de dados</div>
+  <div class="card pad"><p>Os dados ficam no banco Postgres do projeto. Um backup automático é criado uma vez por dia de uso e antes de cada importação confirmada (guardados no próprio banco, os 40 mais recentes).</p>
+  <button class="btn pri" id="bk">Criar backup agora</button> <a class="btn" href="/api/backup/baixar">Baixar backup para o meu computador</a>
+  <div class="sp"></div><div class="small mut">Local: <span class="mono">${esc(b.pasta)}</span></div>
+  <div class="tbl-wrap"><table><thead><tr><th>Arquivo</th><th>Data</th><th>Tamanho</th><th></th></tr></thead><tbody>${b.arquivos.map(a => `<tr><td class="mono">${esc(a.nome)}</td><td>${fdt(a.data)}</td><td>${(a.tamanho / 1024).toFixed(0)} KB</td><td><button class="btn sm" data-rs="${esc(a.nome)}">Restaurar</button></td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nenhum backup ainda.</td></tr>'}</tbody></table></div></div>`;
+  document.querySelectorAll('[data-rs]').forEach(bt => bt.onclick = async () => {
+    if (await confirmar(`Restaurar <b>${esc(bt.dataset.rs)}</b>? Os dados atuais serão substituídos (uma cópia do estado atual é guardada antes).`, {titulo: 'Restaurar backup', ok: 'Restaurar', perigo: true, html: true}))
+      try { const r = await post('/api/backup/restaurar', {nome: bt.dataset.rs}); toast('Restaurado. Cópia anterior: ' + r.copia_anterior); go('painel'); } catch (er) { toast(er.message, 1); }
+  });
+  $('#bk').onclick = async () => { const r = await post('/api/backup'); toast('Backup criado: ' + r.arquivo); route(); };
+}
+
+
+/* ============ IA ============ */
+let chatHist = [];
+function md(t) {
+  const inl = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const L = String(t).split('\n'); let h = '', i = 0;
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  while (i < L.length) {
+    const l = L[i];
+    if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:\-|]+\|\s*$/.test(L[i + 1] || '')) {
+      const hd = cells(l); i += 2; let rows = '';
+      while (i < L.length && /^\s*\|.*\|\s*$/.test(L[i])) { rows += `<tr>${cells(L[i]).map(c => `<td>${inl(c)}</td>`).join('')}</tr>`; i++; }
+      h += `<div class="tbl-wrap"><table><thead><tr>${hd.map(c => `<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    } else if (/^\s*[-*•]\s+/.test(l)) {
+      let li = ''; while (i < L.length && /^\s*[-*•]\s+/.test(L[i])) { li += `<li>${inl(L[i].replace(/^\s*[-*•]\s+/, ''))}</li>`; i++; }
+      h += `<ul>${li}</ul>`;
+    } else if (!l.trim()) i++;
+    else { h += `<p>${inl(l)}</p>`; i++; }
+  }
+  return h;
+}
+async function viewIA(main, p) {
+  const aba = p.aba || 'assistente';
+  const cfg = await api('/api/ia/config');
+  const tabs = [['assistente', 'Assistente'], ['sugestoes', 'Sugestões de caixa'], ['config', 'Configuração']];
+  main.innerHTML = `<h1>Assistente IA</h1><p class="sub">Recurso opcional. A IA consulta e sugere; <b>nunca altera o cadastro sozinha</b>.</p>
+  <div class="chips">${tabs.map(([k, t]) => `<button class="chip ${k === aba ? 'on' : ''}" data-a="${k}">${t}</button>`).join('')}</div><div id="ia"></div>`;
+  main.querySelectorAll('.chip').forEach(c => c.onclick = () => go('ia', {aba: c.dataset.a}));
+  const box = $('#ia');
+  if (aba !== 'config' && !cfg.configurada) {
+    box.insertAdjacentHTML('beforebegin', `<div class="banner warn"><span><b>IA do Gemini não configurada.</b> Tudo continua funcionando: as perguntas comuns e os formatos simples de complemento são resolvidos por regras locais, sem IA.</span><button class="btn" onclick="go('ia',{aba:'config'})">Ver como ativar</button></div>`);
+  }
+  if (aba === 'config') return iaConfig(box, cfg);
+  if (aba === 'sugestoes') return iaSugestoes(box);
+  iaAssistente(box);
+}
+function iaConfig(box, cfg) {
+  const pct = (a, b) => Math.min(100, Math.round(100 * a / b));
+  const custom = !cfg.modelos.includes(cfg.modelo);
+  box.innerHTML = `<div class="card pad" style="max-width:680px">
+   <p>Provedor: <b>Google Gemini</b> · Status: ${cfg.configurada ? `<span class="badge b-ok">Configurada</span> chave <span class="mono">${esc(cfg.mascara)}</span>` : '<span class="badge b-warn">Não configurada</span>'}</p>
+   <div class="form"><label class="full">Modelo<select id="mod">${cfg.modelos.map(m => `<option ${m === cfg.modelo ? 'selected' : ''} value="${m}">${m}${m.includes('lite') ? ' (padrão, mais barato)' : ' (mais capaz)'}</option>`).join('')}<option value="__outro" ${custom ? 'selected' : ''}>Outro (digitar)…</option></select></label>
+   <label class="full" id="cx" style="${custom ? '' : 'display:none'}">ID do modelo<input type="text" id="mo" value="${custom ? esc(cfg.modelo) : ''}" placeholder="ex.: um modelo mais novo listado no Google AI Studio"></label></div>
+   <div class="sp"></div><button class="btn pri" id="sv">Salvar modelo</button> <button class="btn" id="ts" ${cfg.configurada ? '' : 'disabled'}>Testar conexão</button>
+   <h3 style="margin:18px 0 6px">Uso e limites (protegem a cota gratuita)</h3>
+   <div class="small">Último minuto: <b>${cfg.uso.min}</b> / ${cfg.limites.min} · Últimas 24 h: <b>${cfg.uso.dia}</b> / ${cfg.limites.dia}</div>
+   <div style="background:var(--line);border-radius:6px;height:8px;margin:6px 0"><div style="width:${pct(cfg.uso.dia, cfg.limites.dia)}%;height:8px;border-radius:6px;background:var(--pri,#8b7cff)"></div></div>
+   <div class="small mut">Máx. ${cfg.limites.chars} caracteres por chamada · até ${cfg.limites.lote} complementos por clique. Alterável pelas variáveis IA_MAX_POR_MINUTO, IA_MAX_POR_DIA, IA_MAX_CHARS e IA_MAX_LOTE.</div>
+   <div class="sp"></div>
+   <div class="small mut">• A chave fica só na variável de ambiente <span class="mono">GEMINI_API_KEY</span> da Vercel (Settings → Environment Variables); crie uma gratuita no Google AI Studio.<br>
+   • A IA só é chamada quando as regras locais não resolvem. Perguntas comuns e complementos simples (ex.: "Sl 146 Cx 008") são respondidos sem IA; respostas repetidas vêm do cache.<br>
+   • O que é enviado: no interpretador, apenas o texto do complemento (sem nome nem CNPJ). No assistente, a pergunta e os resultados das consultas com razão social e CNPJ trocados por códigos (EMP-1, CNPJ-1), restaurados só na tela.<br>
+   • No plano gratuito do Gemini o Google pode usar o conteúdo enviado para melhorar seus produtos; por isso o envio é mínimo. Sem a IA o sistema continua completo.</div></div>`;
+  $('#mod').onchange = () => { $('#cx').style.display = $('#mod').value === '__outro' ? '' : 'none'; };
+  const modelo = () => $('#mod').value === '__outro' ? $('#mo').value.trim() : $('#mod').value;
+  $('#sv').onclick = async () => { try { await put('/api/ia/config', {modelo: modelo()}); toast('Modelo salvo.'); route(); } catch (e) { toast(e.message, 1); } };
+  $('#ts').onclick = async () => { $('#ts').disabled = true; try { await put('/api/ia/config', {modelo: modelo()}); const r = await post('/api/ia/testar'); toast('Conexão OK com ' + r.modelo); route(); } catch (e) { toast(e.message, 1); $('#ts').disabled = false; } };
+}
+function iaAssistente(box) {
+  const ex = ['Quais caixas estão disponíveis na sala 144?', 'Quais empresas estão sem caixa postal?', 'Existem caixas duplicadas?', 'Quantas caixas estão ocupadas?', 'Quais caixas foram liberadas recentemente?', 'Quais empresas precisam de revisão?', 'Quais caixas estão disponíveis em todas as salas?', 'Quais empresas abertas esta semana ainda estão sem caixa?'];
+  box.innerHTML = `<div class="card"><div class="chat" id="chat"></div>
+   <div class="composer"><textarea id="pg" rows="2" placeholder="Pergunte sobre empresas, caixas, pendências ou histórico…"></textarea><button class="btn pri" id="env">Enviar</button></div></div>
+   <div class="chips" style="margin-top:12px">${ex.map(e => `<button class="chip" data-e="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+   <p class="small mut">O assistente só consulta dados (não altera nada). Perguntas comuns são respondidas localmente, sem IA; as demais vão ao Gemini com nomes e CNPJs trocados por códigos. <a href="#" id="lim">Limpar conversa</a></p>`;
+  const chat = $('#chat');
+  const desenhar = () => {
+    chat.innerHTML = chatHist.length ? chatHist.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? esc(m.content) : md(m.content)}${m.tools && m.tools.length ? `<div class="tools">Consultou: ${m.tools.map(t => esc(t.nome)).join(', ')}${m.origem ? ' · ' + ({local: 'sem IA', cache: 'cache', ia: 'Gemini'}[m.origem] || '') : ''}</div>` : (m.origem ? `<div class="tools">${({local: 'sem IA', cache: 'cache', ia: 'Gemini'}[m.origem] || '')}</div>` : '')}</div>`).join('')
+      : '<div class="mut" style="margin:auto;text-align:center">Faça uma pergunta ou escolha um exemplo abaixo.</div>';
+    chat.scrollTop = chat.scrollHeight;
+  };
+  async function enviar(txt) {
+    txt = (txt || '').trim(); if (!txt) return;
+    const hist = chatHist.map(({role, content}) => ({role, content}));
+    chatHist.push({role: 'user', content: txt}); $('#pg').value = ''; desenhar();
+    chat.insertAdjacentHTML('beforeend', '<div class="msg a mut" id="pens">Consultando os dados…</div>'); chat.scrollTop = chat.scrollHeight;
+    $('#env').disabled = true;
+    try { const r = await post('/api/ia/assistente', {pergunta: txt, historico: hist}); chatHist.push({role: 'assistant', content: r.resposta, tools: r.ferramentas, origem: r.origem}); }
+    catch (e) { chatHist.push({role: 'assistant', content: '⚠ ' + e.message}); }
+    $('#env').disabled = false; desenhar();
+  }
+  $('#env').onclick = () => enviar($('#pg').value);
+  $('#pg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar($('#pg').value); } };
+  box.querySelectorAll('[data-e]').forEach(b => b.onclick = () => enviar(b.dataset.e));
+  $('#lim').onclick = e => { e.preventDefault(); chatHist = []; desenhar(); };
+  desenhar();
+}
+async function iaSugestoes(box) {
+  const r = await api('/api/ia/sugestoes');
+  const CF = {alta: 'b-ok', media: 'b-warn', baixa: 'b-err'};
+  box.innerHTML = `<div class="banner info"><span><b>Leitura de complementos.</b> O sistema lê o complemento das empresas ativas sem caixa (primeiro por regras locais; a IA só entra nos casos difíceis) e sugere sala e número quando estiverem escritos de forma fora do padrão (ex.: "CX 12 Sl 146"). Só são aceitas sugestões cujos números existem no texto original. <b>Nada é gravado sem a sua aprovação.</b></span><button class="btn pri" id="an">Analisar complementos</button></div>
+   <div class="card"><div class="tbl-wrap"><table><thead><tr><th>Empresa</th><th>Complemento (planilha)</th><th>Sala</th><th>Caixa</th><th>Confiança</th><th>Motivo</th><th></th></tr></thead><tbody>${r.itens.map(s => `
+    <tr data-id="${s.id}"><td><b>${esc(s.razao_social)}</b><div class="mut small mono">${esc(s.cnpj_fmt)}</div></td><td>${esc(s.complemento)}</td>
+    <td><input type="text" class="sl" value="${esc(s.sala)}" style="width:70px"></td><td><input type="number" class="nm" value="${s.caixa}" style="width:70px" min="1"></td>
+    <td><span class="badge ${CF[s.confianca]}">${s.confianca}</span>${s.ocupada_por ? `<div class="small" style="color:var(--err)">Já ocupada por ${esc(s.ocupada_por.join(', '))}</div>` : ''}</td><td class="small mut">${esc(s.motivo)}</td>
+    <td style="white-space:nowrap"><button class="btn sm pri" data-ap>Aprovar</button> <button class="btn sm" data-rj>Rejeitar</button></td></tr>`).join('') || '<tr><td colspan="7" class="mut" style="text-align:center;padding:30px">Nenhuma sugestão pendente. Clique em "Analisar complementos".</td></tr>'}</tbody></table></div>
+   <div class="pager"><span>${r.itens.length} pendente(s) · ${r.sem_resultado} complemento(s) analisado(s) sem caixa identificável</span></div></div>`;
+  $('#an').onclick = async () => {
+    $('#an').disabled = true; $('#an').textContent = 'Analisando…';
+    try { const x = await post('/api/ia/complementos/analisar'); toast(x.analisadas ? `${x.analisadas} analisadas (${x.local} por regra local, ${x.cache} do cache, ${x.ia} pela IA): ${x.sugestoes} sugestão(ões), ${x.sem_resultado} sem caixa identificável.${x.restantes ? ' Restam ' + x.restantes + ' — clique de novo.' : ''}${x.sem_ia_pendentes ? ' ' + x.sem_ia_pendentes + ' precisam da IA (não configurada).' : ''}` : (x.sem_ia_pendentes ? x.sem_ia_pendentes + ' complemento(s) precisam da IA, que não está configurada.' : 'Nada novo para analisar.')); route(); }
+    catch (e) { toast(e.message, 1); $('#an').disabled = false; $('#an').textContent = 'Analisar complementos'; }
+  };
+  box.querySelectorAll('tr[data-id]').forEach(tr => {
+    const id = tr.dataset.id, corpo = () => ({sala: $('.sl', tr).value, numero: $('.nm', tr).value});
+    $('[data-rj]', tr).onclick = async () => { await post(`/api/ia/sugestoes/${id}/rejeitar`); toast('Sugestão rejeitada.'); route(); };
+    $('[data-ap]', tr).onclick = async () => {
+      try { await post(`/api/ia/sugestoes/${id}/aprovar`, corpo()); toast('Caixa atribuída e registrada no histórico.'); route(); }
+      catch (er) {
+        if (er.status === 409 && er.data.ocupantes) {
+          const l = er.data.ocupantes.map(o => `<li>${esc(o.razao_social)} <span class="mut">(${esc(o.situacao)})</span></li>`).join('');
+          if (await confirmar(`<p>A caixa <b>${esc(er.data.caixa)}</b> já está atribuída a:</p><ul>${l}</ul><p>Aprovar criará uma <b>caixa repetida</b> (conflito).</p>`, {titulo: 'Caixa já ocupada', ok: 'Aprovar mesmo assim', perigo: true, html: true})) {
+            try { await post(`/api/ia/sugestoes/${id}/aprovar`, {...corpo(), forcar: true}); toast('Atribuída (em conflito).'); route(); } catch (e2) { toast(e2.message, 1); }
+          }
+        } else toast(er.message, 1);
+      }
+    };
+  });
+}
+
+async function viewConfig(main) {
+  const [eu, cfg, bk] = await Promise.all([api('/api/eu'), api('/api/ia/config'), api('/api/backups')]);
+  main.innerHTML = `<h1>Configurações</h1><p class="sub">Conta, inteligência artificial e dados.</p>
+  <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
+   <div class="card pad"><h3>Conta</h3><p>Usuário: <b>${esc(eu.usuario)}</b></p><p class="small mut">Para trocar a senha, altere ADMIN_PASSWORD nas variáveis de ambiente da Vercel e faça um novo deploy.</p><button class="btn" id="out">Sair</button></div>
+   <div class="card pad"><h3>Inteligência artificial</h3><p>${cfg.configurada ? '<span class="badge b-ok">Gemini configurado</span>' : '<span class="badge b-warn">Sem IA (opcional)</span>'}</p>
+    <p class="small">Modelo: <span class="mono">${esc(cfg.modelo)}</span><br>Uso 24 h: ${cfg.uso.dia}/${cfg.limites.dia} · último minuto: ${cfg.uso.min}/${cfg.limites.min}</p><button class="btn" onclick="go('ia',{aba:'config'})">Ajustar IA</button></div>
+   <div class="card pad"><h3>Dados e backup</h3><p class="small">${bk.arquivos.length} backup(s) guardado(s)${bk.arquivos[0] ? '; último em ' + fdt(bk.arquivos[0].data) : ''}.</p><button class="btn" onclick="go('exportar')">Backup e exportação</button> <button class="btn" onclick="go('estoque')">Estoque e imóveis</button></div>
+  </div>`;
+  $('#out').onclick = async () => { try { await post('/api/logout'); } catch (e) {} location.href = '/login'; };
+}
+/* ordenar tabelas ao clicar no cabeçalho (ordena os registros da página exibida) */
+document.addEventListener('click', ev => {
+  const th = ev.target.closest('.tbl-wrap th'); if (!th || !th.textContent.trim()) return;
+  const tb = th.closest('table'), body = tb.tBodies[0]; if (!body || body.rows.length < 2) return;
+  const i = th.cellIndex, asc = th.dataset.ord !== 'asc';
+  tb.querySelectorAll('th').forEach(x => { delete x.dataset.ord; x.textContent = x.textContent.replace(/ [▲▼]$/, ''); });
+  th.dataset.ord = asc ? 'asc' : 'desc'; th.textContent += asc ? ' ▲' : ' ▼';
+  const val = r => { const t = (r.cells[i] ? r.cells[i].innerText : '').trim(); const n = parseFloat(t.replace(/\./g, '').replace(',', '.')); return /^[\d.,\s]+$/.test(t) && !isNaN(n) ? n : t.toLowerCase(); };
+  [...body.rows].sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * (asc ? 1 : -1); }).forEach(r => body.appendChild(r));
+});
+const RENDER = {painel: viewPainel, empresas: viewEmpresas, caixas: viewCaixas, pendencias: viewPendencias, importar: viewImportar, ia: viewIA, estoque: viewEstoque, historico: viewHistorico, exportar: viewExportar, config: viewConfig};
+route();
+api('/api/painel').then(p => { badgePend = p.problemas.reduce((s, x) => s + x.qtd, 0); const a = $('#nav a[href="#pendencias"]'); if (a && badgePend && !a.querySelector('.n')) a.insertAdjacentHTML('beforeend', `<span class="n">${badgePend}</span>`); }).catch(() => {});
+</script>
+</body>
+</html>
