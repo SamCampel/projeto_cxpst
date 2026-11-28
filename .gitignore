@@ -1,0 +1,19 @@
+# Segredos e configuração local — nunca commitar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Banco local e backups
+*.db
+*.sqlite3
+*.json.gz
+
+# Vercel e sistema
+.vercel/
+.DS_Store
